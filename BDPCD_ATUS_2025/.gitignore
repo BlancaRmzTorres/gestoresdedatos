@@ -1,18 +1,9 @@
-# Entornos y cachés
 .venv/
 __pycache__/
 *.py[cod]
-.streamlit/secrets.toml
 .env
 .env.*
 !.env.example
-
-# Datos expandidos voluminosos (se conservan los ZIP versionados)
-data/raw/*.csv
-data/processed/*.csv
-data/processed/*.jsonl
-
-# Archivos locales
-*.log
-.DS_Store
-Thumbs.db
+data/raw/*
+data/processed/*
+!data/processed/reporte_calidad.json

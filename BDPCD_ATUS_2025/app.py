@@ -23,8 +23,7 @@ MONTHS = {1:"Enero",2:"Febrero",3:"Marzo",4:"Abril",5:"Mayo",6:"Junio",7:"Julio"
 
 uri = os.getenv("MONGODB_URI")
 if not uri:
-    st.error("No se encontró MONGODB_URI. Configúrala en PowerShell antes de iniciar el dashboard.")
-    st.code('$env:MONGODB_URI = Read-Host "Pega tu URI de MongoDB Atlas"', language="powershell")
+    st.error("No se encontró MONGODB_URI. Ejecuta iniciar_dashboard.bat o verificar_conexion.py --iniciar para configurarla de forma privada.")
     st.stop()
 
 @st.cache_resource
@@ -36,11 +35,19 @@ def connect(connection_string):
 
 try:
     client, col, ent_col, mun_col = connect(uri)
+    client.admin.command("ping")  # Confirma la conexión incluso si el cliente está en caché.
     total_all = col.count_documents({})
     entity_docs = list(ent_col.find({}, {"_id": 0, "CVE_ENT": 1, "NOM_ENT": 1}))
     municipality_docs = list(mun_col.find({}, {"_id": 0, "CVEGEO": 1, "CVE_ENT": 1, "NOM_MUN": 1}))
 except Exception as e:
-    st.error(f"No fue posible conectar con MongoDB: {e}")
+    st.error(f"No fue posible acceder a MongoDB ({type(e).__name__}). Revisa la URI, IP autorizada, red y permisos de lectura.")
+    st.stop()
+
+# Estado basado en consultas reales, no en cifras precargadas.
+st.success(f"MongoDB conectado · {DB}.{COLL} · {total_all:,} documentos consultados")
+st.caption(f"Catálogos consultados: {len(entity_docs):,} entidades y {len(municipality_docs):,} municipios.")
+if not total_all or not entity_docs or not municipality_docs:
+    st.warning("Una o más colecciones están vacías. Verifica los datos existentes con verificar_conexion.py.")
     st.stop()
 
 state_names = {str(x["CVE_ENT"]).zfill(2): x["NOM_ENT"] for x in entity_docs}
@@ -128,7 +135,7 @@ try:
         return int((result[0]["total"] if result else 0) or 0)
     deaths, injuries, vehicles = total_fields(DEAD), total_fields(INJURED), total_fields(VEHICLES)
 except PyMongoError as e:
-    st.error(f"Error al consultar MongoDB: {e}")
+    st.error(f"Error al consultar MongoDB ({type(e).__name__}). Revisa la conexión y los permisos.")
     st.stop()
 
 if n == 0:
